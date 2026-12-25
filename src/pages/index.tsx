@@ -17,6 +17,7 @@ const IndexPage: React.FC<PageProps> = () => {
 	const [gameInfo, setGameInfo] = React.useState({} as GameInfo)
 	const [storeDeals, setStoreDeals] = React.useState<GameDeals | null>(null)
 	const [dealsLoading, setDealsLoading] = React.useState(false)
+	const [gameKey, setGameKey] = React.useState("")
 	const canvasRef = React.useRef<HTMLCanvasElement>(null)
 
 	// Show animated, flat gift cards while the Steam artwork loads.
@@ -67,12 +68,13 @@ const IndexPage: React.FC<PageProps> = () => {
 		return () => window.cancelAnimationFrame(animationFrame)
 	}, [gameInfo.appId, gameInfo.image])
 
-	// Draw the header onto the canvas once it resolves
+	// Draw the header onto the canvas once it resolves, then the game key
 	React.useEffect(() => {
 		if (gameInfo.image && canvasRef.current) {
-			return drawHeaderImage(canvasRef.current, gameInfo.image)
+			const canvas = canvasRef.current
+			return drawHeaderImage(canvas, gameInfo.image, () => drawGameKey(canvas, gameKey))
 		}
-	}, [gameInfo.image])
+	}, [gameInfo.image, gameKey])
 
 	// Look up the header image and store deals once an app ID is known; both
 	// share one cancellation so a newer lookup supersedes the older together
@@ -121,6 +123,21 @@ const IndexPage: React.FC<PageProps> = () => {
 		 event.preventDefault();
 	}
 
+	// Prints the game key on a dark plate along the bottom of the card
+	function drawGameKey(canvas: HTMLCanvasElement, key: string) {
+		const context = canvas.getContext("2d")
+		if (!context || !key) {
+			return
+		}
+		context.fillStyle = "rgba(0, 0, 0, 0.6)"
+		context.fillRect(0, canvas.height - 34, canvas.width, 34)
+		context.fillStyle = "#f5f3ee"
+		context.font = "bold 20px monospace"
+		context.textAlign = "center"
+		context.textBaseline = "middle"
+		context.fillText(key, canvas.width / 2, canvas.height - 17)
+	}
+
 	function parseStoreLink(event: React.ChangeEvent<HTMLInputElement>) {
 		setStoreDeals(null)
 		const storeLink = event.target.value
@@ -153,8 +170,14 @@ const IndexPage: React.FC<PageProps> = () => {
 					Something something, games, cards, presents, presentable
 				</p>
 				<form onSubmit={handleSubmit}>
-					<label htmlFor="storeLink">Store Link</label>
-					<input type="text" id="storeLink" onChange={parseStoreLink} />
+					<div>
+						<label htmlFor="storeLink">Store Link: </label>
+						<input type="text" id="storeLink" placeholder="https://store.steampowered.com/app/…" onChange={parseStoreLink} />
+					</div>
+					<div>
+						<label htmlFor="gameKey">Game Key: </label>
+						<input type="text" id="gameKey" placeholder="XXXXX-XXXXX-XXXXX" onChange={event => setGameKey(event.target.value)} />
+					</div>
 				</form>
 				{gameInfo.invalid ? <p>Invalid store link (Currently this only works with Steam)</p> : ""}
 			{gameInfo.imageMissing ? <p>Couldn't load a header image for this game</p> : ""}
