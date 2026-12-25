@@ -37,15 +37,25 @@ export async function loadHeaderImage(id: string): Promise<string | null> {
 // Draws the header image onto the canvas at its native size. The first attempt
 // is CORS-safe so the canvas stays untainted for exporting the card later;
 // hosts that reject crossOrigin fall back to a plain load.
-export function drawHeaderImage(canvas: HTMLCanvasElement, url: string): void {
+export function drawHeaderImage(canvas: HTMLCanvasElement, url: string): () => void {
+	let cancelled = false
+	let currentImage: HTMLImageElement | undefined
+
 	function draw(image: HTMLImageElement) {
+		if (cancelled) {
+			return
+		}
 		canvas.width = image.naturalWidth
 		canvas.height = image.naturalHeight
 		canvas.getContext("2d")?.drawImage(image, 0, 0)
 	}
 
 	function load(useCrossOrigin: boolean) {
+		if (cancelled) {
+			return
+		}
 		const image = new Image()
+		currentImage = image
 		if (useCrossOrigin) {
 			image.crossOrigin = "anonymous"
 		}
@@ -53,11 +63,19 @@ export function drawHeaderImage(canvas: HTMLCanvasElement, url: string): void {
 		image.onerror = () => {
 			if (useCrossOrigin) {
 				load(false)
-			} else {
+			} else if (!cancelled) {
 				console.error("Failed to load header image")
 			}
 		}
 		image.src = url
 	}
 	load(true)
+	return () => {
+		cancelled = true
+		if (currentImage) {
+			currentImage.onload = null
+			currentImage.onerror = null
+			currentImage.src = ""
+		}
+	}
 }

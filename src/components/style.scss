@@ -57,7 +57,9 @@ header {
 }
 main {
 	box-shadow: 1px 2px 4px rgba(0, 0, 0, 0.5);
+	box-sizing: content-box;
 	max-width: 700px;
+	min-width: 460px;
 	padding: 4px 1rem 18px;
 }
 .no-break {

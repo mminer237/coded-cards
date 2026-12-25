@@ -16,16 +16,66 @@ const IndexPage: React.FC<PageProps> = () => {
 	}
 	const [gameInfo, setGameInfo] = React.useState({} as GameInfo)
 	const [storeDeals, setStoreDeals] = React.useState<GameDeals | null>(null)
+	const [dealsLoading, setDealsLoading] = React.useState(false)
 	const canvasRef = React.useRef<HTMLCanvasElement>(null)
+
+	// Show animated, flat gift cards while the Steam artwork loads.
+	React.useEffect(() => {
+		const canvas = canvasRef.current
+		if (!gameInfo.appId || gameInfo.image || gameInfo.imageMissing || !canvas) {
+			return
+		}
+		// Image drawing changes the canvas's intrinsic size; restore the preview size.
+		canvas.width = 460
+		canvas.height = 215
+		const context = canvas.getContext("2d")
+		if (!context) {
+			return
+		}
+		let frame = 0
+		let animationFrame = 0
+		const draw = () => {
+			const { width, height } = canvas
+			context.clearRect(0, 0, width, height)
+			context.fillStyle = "#f5f3ee"
+			context.fillRect(0, 0, width, height)
+
+			const cards = [
+				{ color: "#ff3864", x: -112, y: 4 },
+				{ color: "#773cff", x: 0, y: -6 },
+				{ color: "#00a9ff", x: 112, y: 4 },
+			]
+			cards.forEach((card, index) => {
+				const bob = Math.sin(frame / 18 + index * 1.5) * 5
+				context.save()
+				context.translate(width / 2 + card.x, height / 2 + card.y + bob)
+				context.rotate(Math.sin(frame / 30 + index) * 0.025)
+				context.fillStyle = "rgba(0, 0, 0, 0.13)"
+				context.beginPath()
+				context.roundRect(-54, -37, 108, 74, 10)
+				context.fill()
+				context.fillStyle = card.color
+				context.beginPath()
+				context.roundRect(-57, -41, 108, 74, 10)
+				context.fill()
+				context.restore()
+			})
+			frame += 1
+			animationFrame = window.requestAnimationFrame(draw)
+		}
+		draw()
+		return () => window.cancelAnimationFrame(animationFrame)
+	}, [gameInfo.appId, gameInfo.image])
 
 	// Draw the header onto the canvas once it resolves
 	React.useEffect(() => {
 		if (gameInfo.image && canvasRef.current) {
-			drawHeaderImage(canvasRef.current, gameInfo.image)
+			return drawHeaderImage(canvasRef.current, gameInfo.image)
 		}
 	}, [gameInfo.image])
 
-	// Probe Steam for a header image once an app ID is known
+	// Look up the header image and store deals once an app ID is known; both
+	// share one cancellation so a newer lookup supersedes the older together
 	React.useEffect(() => {
 		const appId = gameInfo.appId
 		if (!appId) {
@@ -44,19 +94,9 @@ const IndexPage: React.FC<PageProps> = () => {
 				}
 			})
 			.catch(() => {})
-		return () => {
-			cancelled = true
-		}
-	}, [gameInfo.appId])
-
-	// Debounced so typing a link doesn't fire a lookup per keystroke
-	React.useEffect(() => {
-		const appId = gameInfo.appId
-		if (!appId) {
-			return
-		}
-		let cancelled = false
+		// Debounced so typing a link doesn't fire a lookup per keystroke
 		const timer = setTimeout(() => {
+			setDealsLoading(true)
 			getGameDeals(appId)
 				.then(deals => {
 					if (!cancelled) {
@@ -64,10 +104,16 @@ const IndexPage: React.FC<PageProps> = () => {
 					}
 				})
 				.catch(() => {})
+				.finally(() => {
+					if (!cancelled) {
+						setDealsLoading(false)
+					}
+				})
 		}, 500)
 		return () => {
-			clearTimeout(timer)
 			cancelled = true
+			clearTimeout(timer)
+			setDealsLoading(false)
 		}
 	}, [gameInfo.appId])
 
@@ -85,11 +131,9 @@ const IndexPage: React.FC<PageProps> = () => {
 					setGameInfo({invalid: true});
 					break
 				}
-				setGameInfo({
-					appId: id,
-					storeLink: storeLink,
-					storeName: "Steam"
-				});
+				setGameInfo(prev => prev.appId === id
+					? { ...prev, storeLink, storeName: "Steam", invalid: false }
+					: { appId: id, storeLink, storeName: "Steam" })
 				break
 			case "gog.com":
 				// Invalid due to GOG's blocking of CORS
@@ -114,7 +158,8 @@ const IndexPage: React.FC<PageProps> = () => {
 				</form>
 				{gameInfo.invalid ? <p>Invalid store link (Currently this only works with Steam)</p> : ""}
 			{gameInfo.imageMissing ? <p>Couldn't load a header image for this game</p> : ""}
-				{gameInfo.image ? <canvas ref={canvasRef} width={460} height={215} /> : ""}
+				{gameInfo.appId && !gameInfo.imageMissing ? <canvas ref={canvasRef} width={460} height={215} aria-label={gameInfo.image ? "Game artwork" : "Loading gift cards"} /> : ""}
+				{dealsLoading ? <p>Store links loading…</p> : ""}
 				{storeDeals ? (
 					<p>
 						Buy {storeDeals.title} on{" "}

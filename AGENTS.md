@@ -4,6 +4,8 @@
 
 Coded Cards (https://coded.cards) is a **fully static website** built with Gatsby, TypeScript, React, and sass. The output of `gatsby build` is a bunch of HTML, JS, CSS, and images in `public/`, and that output is served as-is by a dumb file server.
 
+Its purpose is to create custom gift cards for Steam video games with product keys printed on them in a visually-appealing manner.
+
 ## Deployment targets
 
 The site must be deployable, unmodified, to Netlify, GitHub Pages, etc.—something that serves static files only. No server-side code runs at request time, ever.
@@ -21,6 +23,10 @@ In practice this means:
 - **Build-time (Node) code is fine.** Gatsby's data layer, source plugins, `gatsby-node.ts`, `createPages`, etc. run at build time and bake results into static files — that is encouraged where it can replace anything that  would otherwise need a server.
 
 If a feature can't be built with static files plus browser-side JavaScript, it doesn't belong in this project.
+
+## Additional guide
+
+Be as concise as possible. All code must be human-reviewed and should never be wordy if it would impair readability or performance.
 
 ## Commands
 
