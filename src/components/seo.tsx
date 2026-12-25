@@ -30,12 +30,6 @@ export default function Head({ description, title }: SeoProps) {
 			<link rel="mask-icon" href="/safari-pinned-tab.svg" color={site.siteMetadata.themeColor} />
 			<meta name="msapplication-TileColor" content={site.siteMetadata.themeColor} />
 			<meta name="theme-color" content={site.siteMetadata.themeColor} />
-			<link
-				rel="preload"
-				href="/fonts/Nubby.woff2"
-				as="font"
-				type="font/woff2"
-			/>
 		</>
 	)
 }
