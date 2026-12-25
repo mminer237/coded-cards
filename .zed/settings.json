@@ -1,0 +1,14 @@
+// The Netlify edge functions are Deno-style, but they're deliberately
+// type-checked by the project tsconfig (lib dom + esnext) via the TypeScript
+// language server. Keep Deno (and alternate TS servers) from claiming these
+// files and layering conflicting diagnostics on top of it.
+{
+	"languages": {
+		"TypeScript": {
+			"language_servers": ["typescript-language-server", "!deno", "!vtsls"]
+		},
+		"TSX": {
+			"language_servers": ["typescript-language-server", "!deno", "!vtsls"]
+		}
+	}
+}
